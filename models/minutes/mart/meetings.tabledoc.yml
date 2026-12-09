@@ -1,10 +1,18 @@
 $schema: https://tabledoc.queria.io/schemas/table/v1.json
-title: 国会の会議
-description: |-
-  国会会議録検索システムに収録されている会議の一覧です。1 行が 1 つの会議録（本会議・委員会などの 1 号）です。
+title:
+  ja: 国会の会議
+  en: Diet meetings
+description:
+  ja: |-
+    国会会議録検索システムに収録されている会議の一覧です。1 行が 1 つの会議録（本会議・委員会などの 1 号）です。
 
-  - 発言は minutes.speeches にあり、meeting_id で結合できます
-  - 会議録は開会から数週間〜数か月たって登録されます。直近の会議はまだ無いことがあります
+    - 発言は `minutes.speeches` にあり、`meeting_id` で結合できます
+    - 会議録は、開会から数週間〜数か月後に登録されます。直近の会議はまだ登録されていないことがあります
+  en: |-
+    A list of the meetings recorded in the Diet Minutes Search System. Each row is one set of minutes (one issue of a plenary session, committee meeting, and so on).
+
+    - The speeches are in `minutes.speeches`; join on `meeting_id`.
+    - Minutes are registered from several weeks to several months after the meeting. Recent meetings may not be included yet.
 primary_key: [meeting_id]
 sources: [kokkai-api]
 columns:
