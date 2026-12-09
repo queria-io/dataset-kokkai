@@ -9,6 +9,7 @@ import logging
 from dbt.cli.main import dbtRunner
 
 from pipelines.kokkai import download_kokkai
+from pipelines.rename_published import rename_published
 
 # dbt を読み込むとルートロガーが先に設定されるので、force で上書きする
 logging.basicConfig(level=logging.INFO, format="%(message)s", force=True)
@@ -28,6 +29,9 @@ def download() -> None:
 
 
 def main():
+    # 公開中のバージョンの旧い列名を付け替える。初回の公開の後に消す
+    rename_published()
+
     download()
     logger.info("2/2: dbt build")
     dbt_build()
