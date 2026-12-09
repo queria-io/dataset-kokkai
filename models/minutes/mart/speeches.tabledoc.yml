@@ -1,11 +1,20 @@
 $schema: https://tabledoc.queria.io/schemas/table/v1.json
-title: 国会の発言
-description: |-
-  国会の本会議・委員会での発言です。1 行が 1 発言で、発言者・会派・役職と本文を持ちます。
+title:
+  ja: 国会の発言
+  en: Diet speeches
+description:
+  ja: |-
+    国会の本会議・委員会での発言です。1 行が 1 発言で、発言者・会派・肩書きと本文を持ちます。
 
-  - speech_order が 0 の行は、出席者・議事日程などを載せた会議録の冒頭（speaker は「会議録情報」）です
-  - 会議の情報は minutes.meetings にあり、meeting_id で結合できます。開会日・院名・会議名はこのテーブルにもあります
-  - 語を含む発言は speech の LIKE で検索できます
+    - `speech_order` が 0 の行は、出席者・議事日程などを載せた会議録の冒頭です（`speaker` は「会議録情報」）
+    - 会議の情報は `minutes.meetings` にあり、`meeting_id` で結合できます。開会日・院名・会議名はこのテーブルにもあります
+    - 特定の語を含む発言は、`speech` 列の LIKE で検索できます
+  en: |-
+    Speeches made in plenary sessions and committee meetings of the Diet. Each row is one speech, with the speaker, party or parliamentary group, title, and full text.
+
+    - Rows with `speech_order` 0 are the opening of the minutes, which lists attendees and the agenda (`speaker` is 会議録情報, "Minutes information").
+    - Meeting information is in `minutes.meetings`; join on `meeting_id`. The date, house, and meeting name are also in this table.
+    - To find speeches that contain a word, search the `speech` column with LIKE.
 primary_key: [speech_id]
 sources: [kokkai-api]
 columns:
