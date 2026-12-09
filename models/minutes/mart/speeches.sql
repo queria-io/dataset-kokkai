@@ -15,8 +15,8 @@ select
     speaker_role,
     speech,
     start_page,
-    speech_url,
-    fetched_at
+    speech_url as source_url,
+    retrieved_at
 from {{ ref('stg_speeches') }}
 {% if is_incremental() %}
 where speech_id not in (select speech_id from {{ this }})
