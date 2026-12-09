@@ -21,6 +21,6 @@ select
     speechURL as speech_url,
     meetingURL as meeting_url,
     pdfURL as pdf_url,
-    fetched_at
+    fetched_at as retrieved_at
 from {{ ref('raw_speeches') }}
 qualify row_number() over (partition by speechID order by fetched_at desc) = 1

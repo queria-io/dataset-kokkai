@@ -10,11 +10,11 @@ select distinct on (meeting_id)
     date,
     image_kind,
     closing,
-    meeting_url,
+    meeting_url as source_url,
     pdf_url,
-    fetched_at
+    retrieved_at
 from {{ ref('stg_speeches') }}
 {% if is_incremental() %}
 where meeting_id not in (select meeting_id from {{ this }})
 {% endif %}
-order by meeting_id, fetched_at desc
+order by meeting_id, retrieved_at desc

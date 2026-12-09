@@ -16,7 +16,7 @@
 語を含む発言を新しい順に:
 
 ```sql
-SELECT date, meeting_name, speaker, speaker_group, speech_url
+SELECT date, meeting_name, speaker, speaker_group, source_url
 FROM kokkai.minutes.speeches
 WHERE speech LIKE '%待機児童%'
 ORDER BY date DESC

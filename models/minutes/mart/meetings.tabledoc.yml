@@ -31,9 +31,10 @@ columns:
   - name: closing
     title: 閉会中
     description: 閉会中に開かれた会議は「閉」。それ以外は NULL
-  - name: meeting_url
-    title: 会議録テキストの URL
+  - name: source_url
+    title: 出典の URL
+    description: 国会会議録検索システムでこの会議録のテキストを開く URL
   - name: pdf_url
     title: 会議録 PDF の URL
-  - name: fetched_at
+  - name: retrieved_at
     title: 取得日時

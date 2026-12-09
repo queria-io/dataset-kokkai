@@ -45,8 +45,8 @@ columns:
   - name: start_page
     title: 掲載ページ
     description: 会議録 PDF の中で発言が始まるページ
-  - name: speech_url
-    title: 発言の URL
+  - name: source_url
+    title: 出典の URL
     description: 国会会議録検索システムでこの発言を開く URL
-  - name: fetched_at
+  - name: retrieved_at
     title: 取得日時
