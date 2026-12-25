@@ -1,4 +1,4 @@
-{# 発言 1 件 1 行。列名を変更する。同じ発言が重なった月の取り直しで 2 回入ったときは、後に取った方を残す #}
+{# 発言 1 件 1 行。列名と型を変更する。取得は月ごとに行を入れ替えるので、同じ発言は 1 回だけ入っている #}
 
 select
     speechID as speech_id,
@@ -7,7 +7,7 @@ select
     session,
     nameOfMeeting as meeting_name,
     issue,
-    date,
+    date::date as date,
     imageKind as image_kind,
     closing,
     speechOrder as speech_order,
@@ -21,6 +21,5 @@ select
     speechURL as speech_url,
     meetingURL as meeting_url,
     pdfURL as pdf_url,
-    fetched_at as retrieved_at
+    retrieved_at::timestamptz as retrieved_at
 from {{ ref('raw_speeches') }}
-qualify row_number() over (partition by speechID order by fetched_at desc) = 1

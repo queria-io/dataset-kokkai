@@ -3,40 +3,38 @@
 発言単位出力（/api/speech）を、開会日（from・until）で 1 か月ずつに絞って取得する。1 回で
 返るのは 100 件までなので、nextRecordPosition をたどってページを送る。
 
-会議録は開会から数週間〜数か月たって登録される。毎回、公開中の表の最後の開会日から
-REFETCH_DAYS 日前までさかのぼって再取得する（過去分の取得中は最後の開会日から続ける）。初回と過去分は MAX_DAYS 日ずつ進め、
-MAX_MINUTES 分を超えたら取得済みの月までで止める（1 年の発言数は年代で 10 万〜21 万件と
-差があり、日数だけでは Sync の制限時間に収まらない）。
+取得の単位は月。shared.ingest が、月ごとに kokkai._source.speeches の行を入れ替える。
+会議録は開会から数週間〜数か月たって登録されるので、終わってから REFETCH_DAYS 日以内の月は
+毎回取り直し、それより前の月は 1 度だけ取得する。MAX_MINUTES 分を超えたら残りの月を次の回に回す
+（1 年の発言数は年代で 10 万〜21 万件と差があり、月数だけでは Sync の制限時間に収まらない）。
 
-出力: data/kokkai/speeches/<年>-<月>.ndjson.gz（1 行 = 1 発言、API の speechRecord のまま）
+出力: kokkai._source.speeches（1 行 = 1 発言、API の speechRecord の項目のまま。_unit 列は月）
 
 データソース: 国会会議録検索システム 検索用 API（国立国会図書館）
 https://kokkai.ndl.go.jp/api.html
 """
 
-import gzip
 import json
 import logging
 import os
 import time
-from collections.abc import Iterator
+from collections.abc import Iterator, Mapping
 from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 from urllib.error import HTTPError
 from urllib.parse import urlencode
-from zoneinfo import ZoneInfo
 
-from shared.fetch import fetch, replacing
+from shared.fetch import fetch
+from shared.ingest import Result, ingest, periods, seed, working_catalog, write_rows
 
 logger = logging.getLogger("pipelines")
 
 API = "https://kokkai.ndl.go.jp/api/speech"
 USER_AGENT = "dataset-kokkai (+https://github.com/queria-io/dataset-kokkai)"
-OUTPUT = Path("data/kokkai/speeches")
+TABLE = "kokkai._source.speeches"
 # 第 1 回国会の開会日
 FIRST_DAY = date(1947, 5, 20)
 REFETCH_DAYS = 180
-MAX_DAYS = int(os.environ.get("KOKKAI_MAX_DAYS", "1100"))
 # Sync の timeout_minutes (150) から dbt build と fdl commit・push の時間を引いた残り
 MAX_MINUTES = int(os.environ.get("KOKKAI_MAX_MINUTES", "100"))
 PAGE_SIZE = 100
@@ -62,9 +60,9 @@ def page(start: date, end: date, record: int, attempt: int = 0) -> dict:
             logger.warning("API が 19005 を返したので %.0f 秒後に送り直す: %s〜%s %s", wait, start, end, record)
             time.sleep(wait)
             return page(start, end, record, attempt + 1)
-        raise SystemExit(f"API が {error.code} を返した: {start}〜{end} {record}: {detail}") from None
+        raise RuntimeError(f"API が {error.code} を返した: {start}〜{end} {record}: {detail}") from None
     if "message" in body:
-        raise SystemExit(f"API がエラーを返した: {start}〜{end} {record}: {body['message']}")
+        raise RuntimeError(f"API がエラーを返した: {start}〜{end} {record}: {body['message']}")
     return body
 
 
@@ -77,97 +75,65 @@ def speeches(start: date, end: date) -> Iterator[dict]:
         time.sleep(INTERVAL_SECONDS)
 
 
-def months(start: date, end: date) -> list[tuple[date, date]]:
-    """start から end までを暦月ごとに区切る。端の月は start・end で切る。"""
-    firsts = [date(y, m, 1) for y in range(start.year, end.year + 1) for m in range(1, 13)]
-    spans = [(max(f, start), min(next_month(f) - timedelta(days=1), end)) for f in firsts]
-    return [(s, e) for s, e in spans if s <= e]
-
-
 def next_month(day: date) -> date:
     return date(day.year + day.month // 12, day.month % 12 + 1, 1)
 
 
-def published_cursor() -> date | None:
-    """公開中の minutes.meetings の最後の開会日。FDL_WORKING が無いか、表がまだ無ければ None。
+TEXT = (
+    "speechID issueID imageKind nameOfHouse nameOfMeeting issue date closing speaker speakerYomi speakerGroup "
+    "speakerPosition speakerRole speech speechURL meetingURL pdfURL retrieved_at"
+).split()
+NUMBERS = "searchObject session speechOrder startPage".split()
 
-    speeches と同じ値で、行数が少ない meetings を読む。
+
+def schema():
+    import pyarrow as pa
+
+    return pa.schema([*((name, pa.string()) for name in TEXT), *((name, pa.int32()) for name in NUMBERS)])
+
+
+def fetch_month(month: str, out: Path) -> None:
+    first = date.fromisoformat(f"{month}-01")
+    retrieved_at = datetime.now(UTC).isoformat()
+    rows = speeches(max(first, FIRST_DAY), next_month(first) - timedelta(days=1))
+    write_rows(({**row, "retrieved_at": retrieved_at} for row in rows), out, schema())
+
+
+# 公開中の minutes.speeches と minutes.meetings を、API の項目名と fetch_month が書く型に戻す
+PUBLISHED = """
+select
+    strftime(s.date, '%Y-%m') as _unit,
+    s.speech_id as "speechID", s.meeting_id as "issueID", m.image_kind as "imageKind",
+    s.house as "nameOfHouse", s.meeting_name as "nameOfMeeting", m.issue, s.date::varchar as date, m.closing,
+    s.speaker, s.speaker_yomi as "speakerYomi", s.speaker_group as "speakerGroup",
+    s.speaker_position as "speakerPosition", s.speaker_role as "speakerRole", s.speech,
+    s.source_url as "speechURL", m.source_url as "meetingURL", m.pdf_url as "pdfURL",
+    s.retrieved_at::varchar as retrieved_at,
+    null::integer as "searchObject", m.session, s.speech_order as "speechOrder", s.start_page as "startPage"
+from kokkai.minutes.speeches as s
+join kokkai.minutes.meetings as m using (meeting_id)
+"""
+
+
+def seed_published(units: Mapping[str, str | None]) -> None:
+    """公開中の表にある、取り直さない月の行を kokkai._source.speeches に写す。初回の公開の後に消す。
+
+    公開中の表に 1 行も無い月は写さず、API から取得して発言が無いことを確かめる。
     """
-    working = os.environ.get("FDL_WORKING")
-    if not working:
-        return None
+    if not os.environ.get("FDL_WORKING"):
+        return
     import duckdb
 
-    con = duckdb.connect(config={"custom_user_agent": os.environ.get("QUERIA_USER_AGENT", "")})
-    con.execute("INSTALL ducklake; LOAD ducklake; INSTALL httpfs; LOAD httpfs;")
-    con.execute(f"ATTACH 'ducklake:{working.replace(chr(39), chr(39) * 2)}' AS previous (READ_ONLY, META_TYPE 'sqlite')")
-    try:
-        return con.sql("select max(date) from previous.minutes.meetings").fetchall()[0][0]
-    except duckdb.CatalogException as error:
-        logger.info("  公開中の表が無い: %s", error)
-        return None
-    finally:
-        con.close()
+    with working_catalog("kokkai") as con:
+        try:
+            published = {m for (m,) in con.sql("select distinct strftime(date, '%Y-%m') from kokkai.minutes.speeches").fetchall()}
+        except duckdb.CatalogException as error:
+            logger.info("  公開中の表が無い: %s", error)
+            return
+        seed(TABLE, {u: v for u, v in units.items() if v is not None and u in published}, PUBLISHED, con=con)
 
 
-def span_to_fetch(cursor: date | None, today: date, has_catalog: bool) -> tuple[date, date]:
-    if not has_catalog:
-        # PR のビルド確認は直近の 1 か月だけ
-        return today - timedelta(days=30), today
-    # 直近の会議録だけが後から登録される。過去分の取得中は最後の開会日から続ける
-    start = (
-        FIRST_DAY if cursor is None
-        else cursor if cursor < today - timedelta(days=REFETCH_DAYS)
-        else cursor - timedelta(days=REFETCH_DAYS)
-    )
-    return start, min(start + timedelta(days=MAX_DAYS - 1), today)
-
-
-def already_fetched(first: date, last: date, today: date, output: Path) -> bool:
-    """再取得の範囲より前の月で、ファイルがもうあるか。途中で止まった手元の取得を続きから再開するため。"""
-    return last < today - timedelta(days=REFETCH_DAYS) and (output / f"{first:%Y-%m}.ndjson.gz").exists()
-
-
-def fetch_month(first: date, last: date, fetched_at: str, output: Path) -> int:
-    rows = [json.dumps({**row, "fetched_at": fetched_at}, ensure_ascii=False) for row in speeches(first, last)]
-    path = output / f"{first:%Y-%m}.ndjson.gz"
-    with replacing(path) as partial, gzip.open(partial, "wt", encoding="utf-8") as f:
-        f.writelines(row + "\n" for row in rows)
-    logger.info("  %s〜%s: %d 発言", first, last, len(rows))
-    return len(rows)
-
-
-def download_kokkai(output: Path = OUTPUT) -> int:
-    today = datetime.now(ZoneInfo("Asia/Tokyo")).date()
-    has_catalog = bool(os.environ.get("FDL_WORKING"))
-    cursor = published_cursor()
-    start, end = span_to_fetch(cursor, today, has_catalog)
-    logger.info("  前回の最後の開会日 %s、%s から %s まで", cursor, start, end)
-    output.mkdir(parents=True, exist_ok=True)
-    fetched_at = datetime.now(UTC).isoformat()
-    deadline = time.monotonic() + MAX_MINUTES * 60
-    total = 0
-    skipped = 0
-    for first, last in months(start, end):
-        if already_fetched(first, last, today, output):
-            skipped += 1
-            continue
-        total += fetch_month(first, last, fetched_at, output)
-        if time.monotonic() > deadline:
-            # 取得済みの月までを公開し、次のビルドは公開した最後の開会日から続ける
-            logger.info("  %d 分を超えたので %s までで止める", MAX_MINUTES, last)
-            break
-    if not has_catalog:
-        # 閉会中は 1 か月以上発言の無いことがある。PR のビルド確認は、発言のある月まで
-        # 1 か月ずつさかのぼる
-        first = date(start.year, start.month, 1)
-        for _ in range(12):
-            if total:
-                break
-            first = (first - timedelta(days=1)).replace(day=1)
-            total += fetch_month(first, next_month(first) - timedelta(days=1), fetched_at, output)
-    if skipped:
-        logger.info("  取得済みの %d か月を飛ばした", skipped)
-    if total == 0 and not skipped:
-        raise SystemExit("1 件も取得できない（API の形が変わった？）")
-    return total
+def download_kokkai() -> Result:
+    units = periods(FIRST_DAY, "month", refetch_days=REFETCH_DAYS)
+    seed_published(units)
+    return ingest(TABLE, units, fetch_month, max_minutes=MAX_MINUTES)

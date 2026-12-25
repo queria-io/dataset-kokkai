@@ -1,5 +1,5 @@
-{# 発言 1 件 1 行。まだ無い発言だけを追記する。会議録は登録後に書き換えない前提で、前回の行は残す #}
-{{ config(materialized='incremental', incremental_strategy='append') }}
+{# 発言 1 件 1 行。開会日の年・月ごとに前のバージョンと比べ、行が変わった月だけを入れ替える #}
+{{ config(materialized='incremental', incremental_strategy='replace_partitions', partitioned_by=['year(date)', 'month(date)']) }}
 
 select
     speech_id,
@@ -18,7 +18,4 @@ select
     speech_url as source_url,
     retrieved_at
 from {{ ref('stg_speeches') }}
-{% if is_incremental() %}
-where speech_id not in (select speech_id from {{ this }})
-{% endif %}
 order by date, meeting_id, speech_order
