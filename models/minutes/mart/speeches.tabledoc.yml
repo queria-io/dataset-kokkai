@@ -19,43 +19,91 @@ primary_key: [speech_id]
 sources: [kokkai-api]
 columns:
   - name: speech_id
-    title: 発言 ID
-    description: 会議録 ID と発言番号を組み合わせた ID（speechID）
+    title:
+      ja: 発言 ID
+      en: Speech ID
+    description:
+      ja: 会議録 ID と発言番号を組み合わせた ID（speechID）
+      en: ID combining the meeting record ID and the speech number (speechID)
   - name: meeting_id
-    title: 会議録 ID
-    description: minutes.meetings と結合できる
+    title:
+      ja: 会議録 ID
+      en: Minutes ID
+    description:
+      ja: minutes.meetings と結合できる
+      en: Can be joined with minutes.meetings
   - name: date
-    title: 開会日
+    title:
+      ja: 開会日
+      en: Session opening date
   - name: house
-    title: 院名
+    title:
+      ja: 院名
+      en: House name
     dimension: categorical
   - name: meeting_name
-    title: 会議名
+    title:
+      ja: 会議名
+      en: Meeting name
   - name: speech_order
-    title: 発言番号
-    description: 会議録の中での順番。0 は会議録の冒頭
+    title:
+      ja: 発言番号
+      en: Speech number
+    description:
+      ja: 会議録の中での順番。0 は会議録の冒頭
+      en: Order within the meeting record. 0 is the opening of the meeting record
   - name: speaker
-    title: 発言者名
+    title:
+      ja: 発言者名
+      en: Speaker name
   - name: speaker_yomi
-    title: 発言者の読み
+    title:
+      ja: 発言者の読み
+      en: Speaker name reading
   - name: speaker_group
-    title: 会派
-    description: 発言した時点の所属会派。国会議員でない発言者（政府参考人など）と会議録の冒頭は NULL
+    title:
+      ja: 会派
+      en: Parliamentary group
+    description:
+      ja: 発言した時点の所属会派。国会議員でない発言者（政府参考人など）と会議録の冒頭は NULL
+      en: Parliamentary group of the speaker at the time of speaking. NULL for speakers who are not Diet members (government witnesses, etc.) and for the opening part of the minutes
   - name: speaker_position
-    title: 肩書き
-    description: 例 内閣総理大臣、委員長
+    title:
+      ja: 肩書き
+      en: Title of position
+    description:
+      ja: 例 内閣総理大臣、委員長
+      en: 'Examples: "内閣総理大臣" (Prime Minister), "委員長" (committee chair)'
   - name: speaker_role
-    title: 役割
-    description: 証人・参考人・公述人。それ以外は NULL
+    title:
+      ja: 役割
+      en: Role
+    description:
+      ja: 証人・参考人・公述人。それ以外は NULL
+      en: Witness, unsworn witness, public speaker. NULL otherwise
     dimension: categorical
   - name: speech
-    title: 発言
-    description: 発言の本文。先頭に「○発言者名　」が付く
+    title:
+      ja: 発言
+      en: Speech
+    description:
+      ja: 発言の本文。先頭に「○発言者名　」が付く
+      en: Body of the statement. Prefixed with "○発言者名　" (○ speaker name)
   - name: start_page
-    title: 掲載ページ
-    description: 会議録 PDF の中で発言が始まるページ
+    title:
+      ja: 掲載ページ
+      en: Posting page
+    description:
+      ja: 会議録 PDF の中で発言が始まるページ
+      en: Page in the meeting record PDF where the speech starts
   - name: source_url
-    title: 出典の URL
-    description: 国会会議録検索システムでこの発言を開く URL
+    title:
+      ja: 出典の URL
+      en: Source URL
+    description:
+      ja: 国会会議録検索システムでこの発言を開く URL
+      en: URL that opens this speech in the Diet Proceedings Search System
   - name: retrieved_at
-    title: 取得日時
+    title:
+      ja: 取得日時
+      en: Retrieval date and time

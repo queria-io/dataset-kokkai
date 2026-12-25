@@ -17,32 +17,68 @@ primary_key: [meeting_id]
 sources: [kokkai-api]
 columns:
   - name: meeting_id
-    title: 会議録 ID
-    description: 国会会議録検索システムが会議録ごとに付ける 21 桁の ID（issueID）
+    title:
+      ja: 会議録 ID
+      en: Minutes ID
+    description:
+      ja: 国会会議録検索システムが会議録ごとに付ける 21 桁の ID（issueID）
+      en: 21-digit ID assigned to each meeting record by the Diet Proceedings Search System (issueID)
   - name: house
-    title: 院名
-    description: 衆議院・参議院・両院
+    title:
+      ja: 院名
+      en: House name
+    description:
+      ja: 衆議院・参議院・両院
+      en: House of Representatives, House of Councillors, both Houses
     dimension: categorical
   - name: session
-    title: 国会回次
+    title:
+      ja: 国会回次
+      en: Diet session number
   - name: meeting_name
-    title: 会議名
-    description: 例 本会議、予算委員会、議院運営委員会庶務小委員会
+    title:
+      ja: 会議名
+      en: Meeting name
+    description:
+      ja: 例 本会議、予算委員会、議院運営委員会庶務小委員会
+      en: 'Examples: "本会議" (plenary session), "予算委員会" (Budget Committee), "議院運営委員会庶務小委員会" (General Affairs Subcommittee of the Committee on Rules and Administration)'
   - name: issue
-    title: 号数
-    description: 例 第1号
+    title:
+      ja: 号数
+      en: Issue number
+    description:
+      ja: 例 第1号
+      en: 'Example: "第1号" (No. 1)'
   - name: date
-    title: 開会日
+    title:
+      ja: 開会日
+      en: Session opening date
   - name: image_kind
-    title: 種別
-    description: 国会会議録検索システムの種別（会議録・目次・索引・附録・追録）
+    title:
+      ja: 種別
+      en: Type
+    description:
+      ja: 国会会議録検索システムの種別（会議録・目次・索引・附録・追録）
+      en: Type in the Diet Proceedings Search System (meeting record, table of contents, index, appendix, supplement)
   - name: closing
-    title: 閉会中
-    description: 閉会中に開かれた会議は「閉」。それ以外は NULL
+    title:
+      ja: 閉会中
+      en: Diet recess
+    description:
+      ja: 閉会中に開かれた会議は「閉」。それ以外は NULL
+      en: '"閉" (closed) for meetings held while the Diet is not in session. NULL otherwise'
   - name: source_url
-    title: 出典の URL
-    description: 国会会議録検索システムでこの会議録のテキストを開く URL
+    title:
+      ja: 出典の URL
+      en: Source URL
+    description:
+      ja: 国会会議録検索システムでこの会議録のテキストを開く URL
+      en: URL that opens the text of this meeting record in the Diet Proceedings Search System
   - name: pdf_url
-    title: 会議録 PDF の URL
+    title:
+      ja: 会議録 PDF の URL
+      en: Minutes PDF URL
   - name: retrieved_at
-    title: 取得日時
+    title:
+      ja: 取得日時
+      en: Retrieval date and time
