@@ -1,5 +1,4 @@
-{# 会議 1 件 1 行。まだ無い会議だけを追記する #}
-{{ config(materialized='incremental', incremental_strategy='append') }}
+{# 会議 1 件 1 行。毎回すべての会議を作り直す #}
 
 select distinct on (meeting_id)
     meeting_id,
@@ -14,7 +13,4 @@ select distinct on (meeting_id)
     pdf_url,
     retrieved_at
 from {{ ref('stg_speeches') }}
-{% if is_incremental() %}
-where meeting_id not in (select meeting_id from {{ this }})
-{% endif %}
 order by meeting_id, retrieved_at desc
