@@ -14,17 +14,29 @@ description:
     Source: retrieved and processed through the search API of the Diet Minutes Search System (National Diet Library, https://kokkai.ndl.go.jp/). The database is governed by the Terms of Use of the National Diet Library website (based on the Public Data License, version 1.0). The copyright of each speech belongs to its speaker. Political speeches and statements made in public can be used under Article 40, paragraph 1 of the Copyright Act.
 image: cover.png
 topics:
-  - 国会
-  - 国会会議録
-  - 会議録
-  - 議事録
-  - 発言
-  - 衆議院
-  - 参議院
-  - 委員会
-  - 本会議
-  - 国会議員
-  - 国立国会図書館
+  ja:
+    - 国会
+    - 国会会議録
+    - 会議録
+    - 議事録
+    - 発言
+    - 衆議院
+    - 参議院
+    - 委員会
+    - 本会議
+    - 国会議員
+    - 国立国会図書館
+  en:
+    - National Diet
+    - Diet proceedings
+    - minutes
+    - speeches
+    - House of Representatives
+    - House of Councillors
+    - committees
+    - plenary sessions
+    - Diet members
+    - National Diet Library
 language: ja
 # データベース自体は国立国会図書館ウェブサイトのコンテンツ利用規約（PDL1.0 準拠）。
 # 発言の著作権は各発言者にあり、政治上の演説又は陳述（著作権法 40 条 1 項）などの権利制限規定で利用する
