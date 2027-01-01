@@ -22,5 +22,4 @@ jobs:
       - run: uv run python -m unittest pipelines.test_kokkai
       - run: uv run python -c "import main; main.download()"
       - run: uv run dbt build --profiles-dir ci
-      # 説明（tabledoc.yml とテーブルごとの *.tabledoc.yml）を、Sync と同じ tabledoc で検査する
-      - run: uvx --isolated --refresh-package tabledoc --from "tabledoc>=0.8.0" tabledoc validate --strict
+      - run: uv run --with jsonschema --with pyyaml python shared/scripts/check_fdl.py
