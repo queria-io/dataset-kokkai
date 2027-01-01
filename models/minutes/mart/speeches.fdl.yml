@@ -1,4 +1,5 @@
-$schema: https://tabledoc.queria.io/schemas/table/v1.json
+$schema: https://fdl.queria.io/schemas/table/v1.json
+table: minutes.speeches
 title:
   ja: 国会の発言
   en: Diet speeches
